@@ -9,6 +9,7 @@
 // ============================================================
 
 import React, { useEffect, useState, useMemo } from "react";
+import { loadPlayQuestions } from "@/lib/playQuestionsClient";
 import ThemeToggle from "@/components/ThemeToggle";
 import LanguageToggle from "@/components/LanguageToggle";
 import { useNMNContext } from "@/components/NMNContext";
@@ -47,9 +48,12 @@ const ConceptAnalytics = ({ result }) => {
     }
   }, [result]);
 
+  // 2026-12-14: via /api/playQuestions (service role). The browser
+  // `questions` read statement-timed-out for students → endless
+  // "Loading your analytics…". Browser read is only the last fallback.
   async function getQuestions(testUuid) {
-    const { data } = await supabase.from("questions").select("*").eq("parent", testUuid.id);
-    if (data) setQuestions(data);
+    const qs = await loadPlayQuestions(result?.uid, testUuid?.id);
+    setQuestions(Array.isArray(qs) ? qs : []);
   }
   async function getATSRank(uid) {
     try {

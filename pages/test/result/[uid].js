@@ -42,6 +42,7 @@ import {
 // page recomputes from them.
 import { scoreConceptPlay, chosenIndex, normType } from "@/lib/scoring";
 import { getAuthHeaders } from "@/utils/authHeaders";
+import { loadPlayQuestions } from "@/lib/playQuestionsClient";
 
 const ResultPage = ({ result, questions: ssrQuestions }) => {
   // Perf round 3: questions are no longer shipped in the SSR payload
@@ -49,12 +50,10 @@ const ResultPage = ({ result, questions: ssrQuestions }) => {
   // data streams in client-side.
   const [questions, setQuestions] = useState(ssrQuestions ?? null);
   useEffect(() => {
+    // 2026-12-14: via /api/playQuestions (service role); the browser
+    // `questions` read statement-timed-out for students.
     if (!questions && result?.test_uuid?.id) {
-      supabase
-        .from("questions")
-        .select("*")
-        .eq("parent", result.test_uuid.id)
-        .then(({ data }) => setQuestions(data || []));
+      loadPlayQuestions(result?.uid, result.test_uuid.id).then((qs) => setQuestions(Array.isArray(qs) ? qs : []));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

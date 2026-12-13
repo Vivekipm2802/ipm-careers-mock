@@ -75,6 +75,10 @@ const files = [
   "components/DailyRCTrainer.js",
   "components/dailyRCBank.js",
   "components/DIPracticeArchive.js",
+  // 2026-12-14 concept result/analytics stuck-loading fix
+  "pages/api/playQuestions.js",
+  "lib/playQuestionsClient.js",
+  "pages/api/healthAlert.js",
   "lib/trainerReport.js",
   // 2026-09 language toggle: हिं/EN pill + t(hi, en) string sweep
   "lib/lang.js",

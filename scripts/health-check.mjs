@@ -181,7 +181,23 @@ async function checkConcept(robot) {
   // concept submit (RLS insert as the student)
   const ins = await timed(() => fetchT(`${SB}/rest/v1/plays`, { method: "POST", headers: { apikey: ANON, Authorization: `Bearer ${robot}`, "Content-Type": "application/json", Prefer: "return=representation" }, body: JSON.stringify({ test_uuid: target.uuid, report: [], score: 0, duration: 60 }) }));
   if (ins.err || !ins.v.ok) add("Concept submit", "FAIL", `A student could not save a concept test result (${ins.err ? ins.err.message : ins.v.status}).`);
-  else add("Concept submit", ins.ms < 6000 ? "PASS" : "WARN", `Concept test result saves (${fmt(ins.ms)}).`);
+  else {
+    add("Concept submit", ins.ms < 6000 ? "PASS" : "WARN", `Concept test result saves (${fmt(ins.ms)}).`);
+    // 2026-12-14 incident: concept result/analytics pages sat on "Loading your
+    // analytics…" because the browser `questions` read timed out. They now load
+    // via /api/playQuestions — check it answers for the robot's own play.
+    try {
+      const saved = await ins.v.json();
+      const puid = Array.isArray(saved) ? saved[0]?.uid : saved?.uid;
+      if (puid) {
+        const pq = await timed(() => fetchT(`${SITE}/api/playQuestions?uid=${puid}`, { headers: { Authorization: `Bearer ${robot}` } }));
+        const n = pq.v && pq.v.ok ? ((await pq.v.json()).questions || []).length : 0;
+        add("Concept analytics", n > 0 && pq.ms < 8000 ? "PASS" : "FAIL", n > 0 ? `Concept result and analytics pages get their questions (${n} in ${fmt(pq.ms)}).` : `Concept result/analytics questions did NOT load (${pq.err ? pq.err.message : pq.v.status}); students would sit on "Loading your analytics".`);
+      }
+    } catch (e) {
+      add("Concept analytics", "WARN", `Could not check concept analytics loading (${e.message}).`);
+    }
+  }
 }
 
 async function checkMockSubmit(robot, visible) {
@@ -467,4 +483,22 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md); } catch {}
 }
 console.log(md);
+
+// 2026-12-14: email the report (owner never received GitHub's failure mails —
+// they only go to the account that last edited the schedule). Daily on the
+// GitHub run so silence itself means "the check did not run"; locally only
+// with HEALTH_EMAIL=1. Time-boxed so a mail hiccup can never hang the job.
+if ((process.env.GITHUB_ACTIONS === "true" && process.env.HEALTH_EMAIL !== "0") || process.env.HEALTH_EMAIL === "1") {
+  try {
+    const title = fails.length ? fails.map((f) => f.area).join(", ") : warns.length ? `all working, ${warns.length} to watch` : "all clear";
+    const r = await fetchT(`${SITE}/api/healthAlert`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-health-key": SERVICE },
+      body: JSON.stringify({ ok: fails.length === 0, title, report: md }),
+    });
+    console.log(`health email: ${r.status}`);
+  } catch (e) {
+    console.log(`health email failed: ${e.message}`);
+  }
+}
 process.exit(fails.length ? 1 : 0);

@@ -215,6 +215,18 @@ Seq backup: health-reports/backup-video-seq-2026-10-31.json.
   Client code uses `supabase` (session client). Oct 18 2026: the /test submit
   rescue-lookup and prior-attempt check both had this bug — flaky-network students
   stuck on "Saving your result" even when the insert had landed.
+- CONCEPT RESULT/ANALYTICS STUCK ON "Loading your analytics…" (Dec 14 2026, many students for
+  3+ days): pages/test/result + pages/test/analytics read `questions` in the browser; that RLS
+  read statement-timed-out (Supabase edge logs: 19 × 500 on /rest/v1/questions in 24h). Fix:
+  GET /api/playQuestions?uid=<plays.uid> (service role, owner-or-admin; plays.user = email) via
+  lib/playQuestionsClient.loadPlayQuestions (API ×2, browser read last, all time-boxed).
+  health-check "Concept analytics" calls it with the robot's own play. Any page that still reads
+  `questions`/`mock_questions` from the browser for students is a suspect — move it server-side.
+- HEALTH-CHECK EMAIL (Dec 14 2026): GitHub's failed-run mail only reaches the account that last
+  edited the schedule; our commits use ipmcareer@IPMs-MacBook-Air.local (no GitHub account), so
+  the owner never got mail. health-check now POSTs its report to /api/healthAlert (auth header
+  x-health-key = SUPABASE_SERVICE_KEY) on every GitHub run; recipients HEALTH_ALERT_TO (Vercel
+  env, comma list) or ADMIN_EMAILS. Local runs mail only with HEALTH_EMAIL=1.
 - The `levels` embedded questions join (`*,questions!…`) statement-times-out under
   RLS (error 57014) for demo AND enrolled students — the concept drawer selects
   plain `*` for everyone (the question-count chip hides itself).
