@@ -1288,7 +1288,27 @@ export default function Dashboard({ userData }) {
       </div>
 
       {/* ── Continue tiles ───────────────────────────────────── */}
-      <div className="td-r4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 mb-6">
+      <div className="td-r4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
+        <Tile
+          tint="var(--c-brand-gold-tint)"
+          color="var(--c-brand-gold)"
+          icon={
+            <Ic size={16}>
+              <path d="M4 5h7a3 3 0 0 1 3 3v11a2 2 0 0 0-2-2H4z" />
+              <path d="M20 5h-6a3 3 0 0 0-3 3" />
+            </Ic>
+          }
+          title="Daily RC"
+          sub={t("aaj ka hard passage · ~12 min", "today's hard passage · ~12 min")}
+          onClick={() => {
+            try {
+              window.sessionStorage.setItem("dsb_open", "daily-rc");
+            } catch {
+              /* storage blocked: lands on the DSB home view */
+            }
+            setCTXSlug("dsbchallenge");
+          }}
+        />
         {cardBits?.resume && (
           <Tile
             tint="var(--c-brand-gold-tint)"

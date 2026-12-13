@@ -171,7 +171,7 @@ Module._load = function (request, parent, isMain) {
   if (Object.prototype.hasOwnProperty.call(mocks, request)) return mocks[request];
   if (
     request === "react" && parent && parent.filename &&
-    /pages[\\/]|components[\\/](ConceptGroups|ConceptTestStudent|BadgeVault|MistakeVault|Announcements|DSBChallenge|DailyQuiz|GulpProtocol|SkipOrSolve|Dashboard)\.js/.test(parent.filename)
+    /pages[\\/]|components[\\/](ConceptGroups|ConceptTestStudent|BadgeVault|MistakeVault|Announcements|DSBChallenge|DailyQuiz|GulpProtocol|SkipOrSolve|Dashboard|WeeklyDI|DailyRCTrainer|DIPracticeArchive)\.js/.test(parent.filename)
   ) {
     return reactShim;
   }
@@ -1284,6 +1284,7 @@ console.log("\n[12] DSB trainers — 2026-09 overhaul");
   // 2026-09 lineup: Duels retired, Weekly DI in its place
   check(html.includes("Weekly DI") && !html.includes("Duels"),
     "dsb lineup: Weekly DI card present, Duels entry point gone");
+  check(html.includes("Daily RC") && html.includes("Hard reading"), "dsb lineup: Daily RC trainer card present (Dec 2026)");
   check(!/>New</.test(html), "dsb: no NEW pill once the student has ever banked a Weekly DI");
 
   // first-timer (everDi false) → gold NEW pill on the Weekly DI card
@@ -1331,6 +1332,107 @@ console.log("\n[12] DSB trainers — 2026-09 overhaul");
   check(sow.getDay() === 1 && sow.getHours() === 0,
     "weekly-di query window: startOfWeekISO lands on Monday 00:00 local");
   check(wdMod.XP_PER_RUN === 40, "weekly-di: run banks +40 XP");
+
+  // 2026-12 · HARD bank takes over from Mon 14 Dec 2026 (owner directive)
+  const HARD = require(path.join(root, "components", "weeklyDIHardBank.js")).default;
+  check(HARD.length >= 8, `weekly-di hard bank: ${HARD.length} sets (>= 8)`);
+  check(new Set(HARD.map((s) => s.id)).size === HARD.length, "weekly-di hard bank: ids unique");
+  check(HARD.every((s) => ["Very hard", "Extreme"].includes(s.level)), "weekly-di hard bank: every set labelled Very hard / Extreme");
+  check(HARD.every((s) => s.questions.length === 5), "weekly-di hard bank: five questions per set");
+  check(HARD.every((s) => s.questions.every((q) => (q.type === "input" ? typeof q.ans === "string" && q.ans.length > 0 : q.o.length === 4 && Number.isInteger(q.a) && q.a >= 0 && q.a < 4))),
+    "weekly-di hard bank: options questions have 4 options + valid key, type-in questions carry an answer");
+  check(HARD.every((s) => s.questions.every((q) => typeof q.e === "string" && q.e.length > 20)), "weekly-di hard bank: every question has a worked solution");
+  check(HARD.every((s) => !s.table || s.table.rows.every((r) => r.length === s.table.head.length)), "weekly-di hard bank: table rows match header width");
+  const hsw = wdMod.HARD_START_WEEK;
+  check(wdMod.pickSetForWeek(hsw - 1) === DI_SETS[setIndexForWeek(hsw - 1, DI_SETS.length)], "weekly-di: weeks before 14 Dec 2026 keep the original rotation");
+  check(wdMod.pickSetForWeek(hsw) === HARD[0] && wdMod.pickSetForWeek(hsw + 1) === HARD[1], "weekly-di: from 14 Dec 2026 the hard bank runs in order");
+  check(wk(2026, 11, 14) === hsw && wk(2026, 11, 13) === hsw - 1, "weekly-di: hard bank starts Monday 14 Dec 2026");
+  check(wdMod.isRightAnswer({ type: "input", ans: "42" }, " 42 ") && !wdMod.isRightAnswer({ type: "input", ans: "42" }, "") && wdMod.isRightAnswer({ o: ["a", "b"], a: 1 }, 1),
+    "weekly-di: type-in answers are trimmed and compared; options compare by index");
+}
+{
+  // 12j · Daily RC (Dec 2026) — bank integrity + daily rotation
+  const rcMod = require(path.join(root, "components", "DailyRCTrainer.js"));
+  const RC = require(path.join(root, "components", "dailyRCBank.js")).default;
+  check(RC.length >= 28, `daily-rc bank: ${RC.length} passages (>= 28)`);
+  check(new Set(RC.map((p) => p.id)).size === RC.length, "daily-rc bank: ids unique");
+  check(RC.every((p) => Array.isArray(p.paras) && p.paras.length >= 3 && p.paras.join(" ").split(/\s+/).length >= 500), "daily-rc bank: every passage has >= 3 paragraphs and >= 500 words");
+  check(RC.every((p) => p.questions.length === 5 && p.questions.every((q) => q.o.length === 4 && Number.isInteger(q.a) && q.a >= 0 && q.a < 4 && q.e.length > 20)),
+    "daily-rc bank: five questions each, 4 options, valid key, explanation");
+  check(RC.every((p) => p.questions.every((q) => !/[Oo]ptions? \d/.test(q.e))), "daily-rc bank: explanations name options by letter (A-D), never by number");
+  for (let k = 0; k < 4; k++) {
+    const share = RC.flatMap((p) => p.questions).filter((q) => q.a === k).length / (RC.length * 5);
+    check(share >= 0.15 && share <= 0.35, `daily-rc bank: answer ${"ABCD"[k]} is ${Math.round(share * 100)}% of keys (no letter dominates)`);
+  }
+  const n = RC.length;
+  const d0 = rcMod.rcDayNumber(new Date(2026, 11, 13));
+  check(rcMod.rcIndexForDay(d0, n) === 0 && rcMod.rcIndexForDay(d0 + 1, n) === 1, "daily-rc rotation: 13 Dec 2026 is passage 1, next day passage 2");
+  check(rcMod.rcIndexForDay(d0 + n, n) === 0 && rcMod.rcIndexForDay(d0 - 1, n) === n - 1, "daily-rc rotation: wraps safely in both directions");
+  check(new Date(rcMod.startOfTodayISO(new Date(2026, 11, 13, 15))).getHours() === 0, "daily-rc: today window starts at local midnight");
+
+  // Render every phase under a frozen clock (Tue 15 Dec 2026, inside the hard-DI era)
+  const RealDate = Date;
+  global.Date = class extends RealDate {
+    constructor(...args) {
+      if (args.length) super(...args);
+      else super(2026, 11, 15, 10, 0, 0);
+    }
+    static now() {
+      return new RealDate(2026, 11, 15, 10, 0, 0).getTime();
+    }
+  };
+  try {
+    const DailyRCTrainer = rcMod.default;
+    const todayRc = RC[rcMod.rcIndexForDay(rcMod.rcDayNumber(new Date()), RC.length)];
+    // state order: phase, picked, banked, elapsed
+    stateQueue = ["intro", {}, null, 0];
+    let h = clean(ReactDOMServer.renderToString(React.createElement(DailyRCTrainer, { userData: { email: "me@x.com" }, onExit: () => {} })));
+    stateQueue = null;
+    check(h.includes(todayRc.title) && h.includes("Start today") && h.includes("+30 XP"), "daily-rc intro: today's title, start button and +30 XP");
+    stateQueue = ["run", { 0: 1 }, null, 0];
+    h = clean(ReactDOMServer.renderToString(React.createElement(DailyRCTrainer, { userData: { email: "me@x.com" }, onExit: () => {} })));
+    stateQueue = null;
+    check(h.includes(todayRc.paras[0].slice(0, 40)) && h.includes("1/5 answered") && h.includes("Submit all 5"), "daily-rc run: passage, progress and submit render");
+    const picks = {};
+    todayRc.questions.forEach((q, i) => (picks[i] = q.a));
+    stateQueue = ["done", picks, { score: 5 }, 300];
+    h = clean(ReactDOMServer.renderToString(React.createElement(DailyRCTrainer, { userData: { email: "me@x.com" }, onExit: () => {} })));
+    stateQueue = null;
+    check(h.includes("5/5") && h.includes("Correct answer") && h.includes("finished in 5m 0s"), "daily-rc done: score, review and time render");
+
+    const WeeklyDI = require(path.join(root, "components", "WeeklyDI.js")).default;
+    const hs = require(path.join(root, "components", "WeeklyDI.js")).pickSetForWeek(require(path.join(root, "components", "WeeklyDI.js")).weekNumberFor());
+    check(hs.level === "Very hard" || hs.level === "Extreme", "weekly-di (15 Dec 2026): the week's set comes from the hard bank");
+    stateQueue = ["intro", {}, null, 0];
+    h = clean(ReactDOMServer.renderToString(React.createElement(WeeklyDI, { userData: { email: "me@x.com" }, onExit: () => {} })));
+    stateQueue = null;
+    check(h.includes(hs.level) && h.includes("Aim to finish in about"), "weekly-di intro: difficulty label and time hint shown");
+    stateQueue = ["run", { 1: "42" }, null, 0];
+    h = clean(ReactDOMServer.renderToString(React.createElement(WeeklyDI, { userData: { email: "me@x.com" }, onExit: () => {} })));
+    stateQueue = null;
+    check(h.includes("Type your answer") && h.includes("Submit all 5") && (!hs.table || h.includes(hs.table.head[1])), "weekly-di run: type-in box, table and submit render");
+    const wp = {};
+    hs.questions.forEach((q, i) => (wp[i] = q.type === "input" ? q.ans : q.a));
+    stateQueue = ["done", wp, { score: 5 }, 900];
+    h = clean(ReactDOMServer.renderToString(React.createElement(WeeklyDI, { userData: { email: "me@x.com" }, onExit: () => {} })));
+    stateQueue = null;
+    check(h.includes("5/5") && h.includes("Correct answer"), "weekly-di done: hard set scores 5/5 when every key is entered");
+    check(h.includes("Practice archive: 30 earlier sets"), "weekly-di: review screen links to the practice archive");
+    const OLD_DI = require(path.join(root, "components", "weeklyDIBank.js")).default;
+    // state order: phase, picked, banked, elapsed, archive
+    stateQueue = ["intro", {}, null, 0, true, null, {}, false];
+    h = clean(ReactDOMServer.renderToString(React.createElement(WeeklyDI, { userData: { email: "me@x.com" }, onExit: () => {} })));
+    stateQueue = null;
+    check(h.includes("Earlier DI sets") && (h.match(/ Qs</g) || []).length === OLD_DI.length && h.includes("no XP"), "weekly-di archive: list of the 30 earlier sets renders");
+    const PA = require(path.join(root, "components", "DIPracticeArchive.js")).default;
+    const ap = {}; OLD_DI[0].questions.forEach((q, i) => (ap[i] = q.a));
+    stateQueue = [OLD_DI[0].id, ap, true];
+    h = clean(ReactDOMServer.renderToString(React.createElement(PA, { onBack: () => {} })));
+    stateQueue = null;
+    check(h.includes("Practice · not saved") && h.includes(`${OLD_DI[0].questions.length}/${OLD_DI[0].questions.length}`) && h.includes("Try again"), "practice archive: checked set shows full score and Try again");
+  } finally {
+    global.Date = RealDate;
+  }
 }
 
 // ── 13 · Language toggle (2026-09) — EN default, Hinglish opt-in ──

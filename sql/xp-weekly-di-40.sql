@@ -1,0 +1,5 @@
+-- Dec 2026: Weekly DI runs earn 40 XP (the trainer screen always promised +40,
+-- but the XP functions fell through to the default 30). Applied live 13 Dec 2026
+-- to get_my_xp, get_weekly_xp_leaderboard and get_my_weekly_xp_rank:
+-- add   when trainer = 'weekly-di' then 40   to the trainer_runs CASE.
+-- Daily RC (trainer 'daily-rc') uses the default 30.

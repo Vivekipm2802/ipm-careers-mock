@@ -70,6 +70,11 @@ const files = [
   // 2026-09 Weekly DI (Duels retired)
   "components/WeeklyDI.js",
   "components/weeklyDIBank.js",
+  // 2026-12 hard Weekly DI bank + Daily RC trainer
+  "components/weeklyDIHardBank.js",
+  "components/DailyRCTrainer.js",
+  "components/dailyRCBank.js",
+  "components/DIPracticeArchive.js",
   "lib/trainerReport.js",
   // 2026-09 language toggle: हिं/EN pill + t(hi, en) string sweep
   "lib/lang.js",

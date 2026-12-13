@@ -14,11 +14,12 @@
 import { supabase } from "@/utils/supabaseClient";
 import { useEffect, useMemo, useState } from "react";
 import { useNMNContext } from "./NMNContext";
-import { Flame, Target, BarChart3, Skull, Zap, ArrowRight } from "lucide-react";
+import { Flame, Target, BarChart3, Skull, Zap, ArrowRight, BookOpen } from "lucide-react";
 import SkipOrSolve from "./SkipOrSolve";
 import SuddenDeath from "./SuddenDeath";
 import GulpProtocol from "./GulpProtocol";
 import WeeklyDI, { startOfWeekISO } from "./WeeklyDI";
+import DailyRCTrainer from "./DailyRCTrainer";
 import DailyQuiz from "./DailyQuiz";
 import BadgeVault from "./BadgeVault";
 import PortalTour, { useFirstVisitTour } from "./PortalTour";
@@ -88,10 +89,25 @@ export default function DSBChallenge({ userData }) {
   // FIRST run ever — then it never shows again (their own trainer_runs
   // are the state; no schema change, no localStorage).
   const [everDi, setEverDi] = useState(true); // assume seen until proven new
-  const [activeTrainer, setActiveTrainer] = useState(null); // trainer id | null
+  const [activeTrainer, setActiveTrainer] = useState(() => {
+    // Dashboard deep link (Daily RC tile): open a trainer directly.
+    try {
+      if (typeof window !== "undefined") {
+        const v = window.sessionStorage.getItem("dsb_open");
+        if (v) {
+          window.sessionStorage.removeItem("dsb_open");
+          return v;
+        }
+      }
+    } catch {
+      /* storage blocked: open the home view */
+    }
+    return null;
+  }); // trainer id | null
   // Sim Room: { stage: 0|1|2, results: { quiz, gulp, sos } } or null
   const [sim, setSim] = useState(null);
   const [simSummary, setSimSummary] = useState(null);
+  const [todayRc, setTodayRc] = useState(false); // Daily RC banked today? (Dec 2026)
   // mini-tour: auto on first visit, replay via "How it works?".
   // Only rendered on the home view (trainers/sim take over the page).
   const [tourRun, setTourRun] = useFirstVisitTour("tour_dsb_v1");
@@ -121,6 +137,7 @@ export default function DSBChallenge({ userData }) {
         setTodayQuiz(done.has("daily-quiz"));
         setTodayGulp(done.has("gulp-protocol"));
         setTodaySos(done.has("skip-or-solve"));
+        setTodayRc(done.has("daily-rc"));
       });
 
     // Weekly DI runs on a weekly clock (resets Monday), not daily
@@ -221,9 +238,10 @@ export default function DSBChallenge({ userData }) {
   };
 
   const trainers = [
+    { Icon: BookOpen, name: "Daily RC", tag: "Hard reading · new passage daily", desc: "One tough passage a day across mixed genres, five close-call questions. Same passage for every student.", live: true, done: todayRc, open: () => setActiveTrainer("daily-rc") },
     { Icon: Target, name: "Skip or Solve", tag: "Decision trainer", desc: "8 seconds a question. Solve the scorers, skip the traps.", live: true, done: todaySos, open: () => setActiveTrainer("skip-or-solve") },
     { Icon: Zap, name: "Gulp Protocol", tag: "Speed reading", desc: "Process 3–5 word chunks at 350+ WPM. Built for VA's reading load.", live: true, done: todayGulp, open: () => setActiveTrainer("gulp-protocol") },
-    { Icon: BarChart3, name: "Weekly DI", tag: "Data interpretation · resets Monday", desc: "One table or caselet, five questions, one attempt a week. Exam-style: no feedback until you submit.", live: true, done: weekDi, doneLabel: "Review this week's run", isNew: !everDi, open: () => setActiveTrainer("weekly-di") },
+    { Icon: BarChart3, name: "Weekly DI", tag: "Data interpretation · resets Monday", desc: "One very hard set a week: tables, caselets and puzzles, five questions, one attempt. No feedback until you submit.", live: true, done: weekDi, doneLabel: "Review this week's run", isNew: !everDi, open: () => setActiveTrainer("weekly-di") },
     { Icon: Skull, name: "Sudden Death", tag: "One wrong = out", desc: "No second chances. How long can you survive?", red: true, live: true, open: () => setActiveTrainer("sudden-death") },
   ];
 
@@ -309,6 +327,9 @@ export default function DSBChallenge({ userData }) {
   }
   if (activeTrainer === "gulp-protocol") {
     return <GulpProtocol userData={userData} banked={todayGulp} onExit={() => setActiveTrainer(null)} />;
+  }
+  if (activeTrainer === "daily-rc") {
+    return <DailyRCTrainer userData={userData} onExit={() => setActiveTrainer(null)} />;
   }
   if (activeTrainer === "weekly-di") {
     return <WeeklyDI userData={userData} onExit={() => setActiveTrainer(null)} />;
@@ -429,7 +450,7 @@ export default function DSBChallenge({ userData }) {
         <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--c-brand-gold)" }}>Skill trainers</div>
         <span style={{ fontSize: 11.5, color: "var(--c-text-tertiary)" }}>unique to IPM Careers</span>
       </div>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-8" data-tour="dsb-trainers">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 mb-8" data-tour="dsb-trainers">
         {trainers.map(({ Icon, name, tag, desc, red, live, done, doneLabel, isNew, open }) => (
           <div
             key={name}

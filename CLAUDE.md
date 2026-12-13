@@ -41,7 +41,7 @@ mock_test (config JSON: timeout/switch_section/instructions/public_access/featur
 → access_meta {type:'mt', course_id, content_id} — WITHOUT access_meta rows the mock is
    invisible to students (admin still sees it — deceptive when testing).
 Structure always clones the SIBLING mocks' pattern, never the PDF's.
-IPMAT Indore pattern (tests 220 "Hash IPMAT Mock 1", 242 "Hash IPMAT Mock 2", 273 "Hash IPMAT Mock 3" (Nov 12 2026; replaced old test 105 "Hash IPMAT Mock 3 (2026)", now config.hidden, 49 plays kept, backup health-reports/backup-hash-mock3-test105-2026-11-12.json), cat 39, courses 1/12; Mock 3 (273) FREE for all (public_access, owner Nov 12); VA para-jumbles are type:input; sentence-correction Qs whose options rewrite the WHOLE sentence get NO underline + "Choose the option that best corrects the sentence" (owner Nov 12: whole-sentence underline looked wrong); test 275 = hidden public review copy of Mock 3 with switch_section true, same modules — delete its plays then the test when the owner is done):
+IPMAT Indore pattern (tests 220 "Hash IPMAT Mock 1", 242 "Hash IPMAT Mock 2", 273 "Hash IPMAT Mock 3" (Nov 12 2026; replaced old test 105 "Hash IPMAT Mock 3 (2026)", now config.hidden, 49 plays kept, backup health-reports/backup-hash-mock3-test105-2026-11-12.json), cat 39, courses 1/12; Mock 3 (273) was free Nov 12 then LOCKED again for free students the same day (public_access false, owner directive; courses 1/12 only); VA para-jumbles are type:input; sentence-correction Qs whose options rewrite the WHOLE sentence get NO underline + "Choose the option that best corrects the sentence" (owner Nov 12: whole-sentence underline looked wrong); review copy test 275 DELETED Nov 19 with its 1 owner play):
 3 sections, subjects 179/180/181 (QA-SA 15 input Qs +4/0, QA-MCQ 30 +4/−1, VA 45 +4/−1),
 2400s each, timeout 7200, switch_section false.
 IIM Bangalore UG pattern (cat 13, tests 219/221-223/238-241/244+): section ORDER for
@@ -61,6 +61,17 @@ subjects are SHARED by every new NPAT mock (label "NPAT"); +1/0 (no negative), O
 timer (timeout 6000, switch_section TRUE — real NPAT has no sectional limit; group time
 2000 each is unused), courses 1/11/12 in access_meta AND config.courses. Section order is
 the paper's own: VA → QA → LR. Mock 1 (251) is the FREE demo mock (public_access).
+NPAT PATTERN UPDATED Dec 7 2026 (owner sent new Mock 1 PDF): QA 60 (Q1-60, "Quantitative
+Reasoning", subject 212, seq 1) → LR 40 (Q61-100, subject 213, seq 2) → VA 20 (Q101-120,
+"Verbal Reasoning", subject 211, seq 3); still 120 Qs, 100 min, +1/0, one timer. Use this for
+Mocks 2–10 too. New Mock 1 = test 278 (groups 1247/1249/1251, modules 628/629/630, FREE demo,
+seq 1); old 251 renamed "NPAT Mock 1 (old pattern)", config.hidden, courses [], access_meta
+removed (8 plays kept; backup health-reports/backup-npat-mock1-test251-2026-12-07.json).
+Mock 1 PDF quirks: LR/VR "Directions (Q26-Q28)"-style ranges are the source's OLD numbering
+(renumber or drop), stray headings ("SYLLOGISMS (Questions R25 to R28)") glued onto the end
+of solutions, math written in words ("x squared", "root 3", "A complement") and solution
+typos (Q4 f(4)→f(2), Q11 g(2)→g(3)). DI set stems + passage reused from the old 251 rows
+(chart images npat-mock1-di1..3.png).
 OLD NPAT tests 97–101 were HIDDEN Oct 28 (config.hidden, courses emptied, access_meta
 rows removed — backup in outputs/old-npat-access-backup.json; 87 plays preserved).
 COMING-SOON PLACEHOLDERS: NPAT Mocks 2–10 = tests 252–260 (seq 2–10), config.coming_soon
@@ -74,7 +85,12 @@ Reasoning 25 (215), GK 20 (216), Maths 20 (217), DI 20 (218), Accounting 10 (219
 by every Christ mock (label "Christ"); +1 / −0.25, ONE 90-min timer (timeout 5400, switch_section
 TRUE, group time 900 each unused), calculator off, ONLY course 13 "Christ University" (own course,
 owner directive; access_meta AND config.courses), Mock 1 = free demo (public_access). Placeholders
-Mocks 2–10 = tests 262–270 (coming_soon, same rule as NPAT: fill the existing row, never duplicate). mock_groups.neg was BIGINT → −0.25 impossible: owner must run
+Mocks 2–10 = tests 262–270 — ALL FILLED Nov 25 2026 (modules 572–625, LOCKED: course 13 only, public_access
+false; charts pdfs/mock-assets/christ-mockN-diK.png; placeholder backup health-reports/backup-christ-placeholders-2026-11-25.json).
+Christ PDF quirks: Mocks 8/9 use "DIRECTIONS for Qa to Qb" blocks instead of PASSAGE/SET headers; some tables
+are flattened to one text line in the PDF (M5 Q35-38 Letter/Symbol, M7 Q31-34 points table) and M6 Q101 prints two
+tables as one — rebuilt by hand; a coding symbol "^" before a digit became a superscript (M5 Q35 "%:^8?=").
+mock_groups.neg was BIGINT → −0.25 impossible: owner must run
 `alter table public.mock_groups alter column neg type numeric using neg::numeric;` — until then
 test 261 is config.hidden with neg 0; afterwards set neg −0.25 on groups 1093–1098 and unhide.
 (neg ALTER done Oct 31; groups now −0.25.) mock_plays.score is ALSO bigint → a 2.5 score made
@@ -298,3 +314,32 @@ Concept test loader: GET /api/conceptTest?uuid= — service-role read + entitlem
 mirror of the levels policy (added Oct 23 2026: the browser-side questions fetch
 took ~9s per level under RLS and hung students on "Loading..."). NOTE: enrollments
 keys on `email`, not `user`.
+
+## Owner backlog for the IPMAT portal (added Dec 4 2026, "we will come on it later")
+
+Not started; do not build until the owner picks it up. Same features are planned for
+CUET by IPM Careers (cuet.ipmcareer.com, plan doc https://claude.ai/artifact/LB1fi7yHNjkWXkPqpWrGPL).
+1. Fixed All-India mock calendar: the same paper for everyone on the same day, ranked
+   among that day's takers (today only "featured"/window mocks exist, lib/featuredMock.js).
+2. Remedial test after each mock: a short test on exactly the chapters the student got
+   wrong (today only the redo vault on the Dashboard).
+3. Comparison with the top 10 in each mock (today: leaderboard top 10 + "Top 10% average"
+   line in analytics; wanted: side-by-side time/accuracy per section vs the top 10).
+
+## Daily RC + hard Weekly DI (Dec 13 2026, owner directive)
+
+- DAILY RC (new): components/DailyRCTrainer.js + dailyRCBank.js (28 original hard passages,
+  ~540-700 words, 5 Qs each, mixed genres). One passage a day for everyone: index = days since
+  RC_START (Sun 13 Dec 2026) mod bank size. APPEND passages to the END (never reorder) and add
+  more before day 29 (10 Jan 2027) or it cycles back to passage 1. Run banks to trainer_runs
+  trainer 'daily-rc' (+30 XP, default branch). Shown as the first DSB trainer card and as a
+  "Daily RC" Dashboard tile (sessionStorage 'dsb_open' deep-links into the trainer).
+  The OLD Daily RC (daily_rc table, /api/generateRC nightly cron) has been dead since 16 Feb 2026:
+  the cron is rejected by requireAdmin, and its card only lives in Dashboard.backup.js. Left as is.
+- WEEKLY DI: from Mon 14 Dec 2026 the set comes from components/weeklyDIHardBank.js (Very hard /
+  Extreme, 5 Qs, options or type-in {type:'input', ans}) in ORDER (weeks since HARD_START_WEEK);
+  earlier weeks keep the old 30-set rotation. 8 hard sets so far: add more before Mon 8 Feb
+  2027 or it repeats. The old 30 sets live on as a practice archive
+  (components/DIPracticeArchive.js, linked from the Weekly DI screen; no saving, no XP). Every hard answer verified by script (tournament set by exhaustive search).
+- XP: get_my_xp / get_weekly_xp_leaderboard / get_my_weekly_xp_rank now give weekly-di 40 XP
+  (UI always promised +40; SQL fell through to 30). sql/xp-weekly-di-40.sql. Nobody lost XP.
