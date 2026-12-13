@@ -227,6 +227,13 @@ Seq backup: health-reports/backup-video-seq-2026-10-31.json.
   the owner never got mail. health-check now POSTs its report to /api/healthAlert (auth header
   x-health-key = SUPABASE_SERVICE_KEY) on every GitHub run; recipients HEALTH_ALERT_TO (Vercel
   env, comma list) or ADMIN_EMAILS. Local runs mail only with HEALTH_EMAIL=1.
+- EMAIL WAS DOWN (found Dec 14 2026): ZeptoMail SMTP_* login fails "535 Authentication Failed",
+  so password resets, PINs, result emails (sendPush/sendTest via pg_net trigger), announcements
+  and health alerts all failed silently. lib/emailTransporter now tries INFO_SMTP_PASS
+  (info@ipmcareer.com, Hostinger cpl28.main-hosting.eu:465, owner policy since Dec 4 2026, same
+  as register.ipmcareer.com lib/mail.js) → GMAIL_APP_PASSWORD+GMAIL_USER → old SMTP_*; mailbox
+  senders send From the mailbox with Reply-To the original. INFO_SMTP_PASS must be set in the
+  study portal's Vercel env. Hostinger allows ~200 emails/hour for the whole domain.
 - The `levels` embedded questions join (`*,questions!…`) statement-times-out under
   RLS (error 57014) for demo AND enrolled students — the concept drawer selects
   plain `*` for everyone (the question-count chip hides itself).
