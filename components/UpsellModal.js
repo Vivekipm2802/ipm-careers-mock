@@ -94,9 +94,14 @@ export default function UpsellModal() {
 export function DemoBanner() {
   return (
     <div
-      // left-aligned with a wide right gutter so the fixed XP/theme
-      // chips never sit on top of the button (owner bug report)
-      style={{ display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 12, padding: "8px 16px", paddingRight: 340, background: "var(--c-brand-gold-tint)", borderBottom: "1px solid var(--c-border-faint)", fontSize: 12.5, color: "var(--c-text-secondary)", flexWrap: "wrap" }}
+      // Desktop: left-aligned with a wide right gutter so the fixed
+      // XP / language / theme / bell chips never sit on the button.
+      // Phone (Dec 15 2026 owner screenshot): that 340px gutter squeezed the
+      // text into a one-word column. On phones the chips sit in a row at the
+      // top, so the banner instead leaves 58px above its text and uses the
+      // full width.
+      className="pt-[58px] pb-[10px] px-4 lg:pt-2 lg:pb-2 lg:pr-[388px]"
+      style={{ display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 12, background: "var(--c-brand-gold-tint)", borderBottom: "1px solid var(--c-border-faint)", fontSize: 12.5, color: "var(--c-text-secondary)", flexWrap: "wrap" }}
     >
       <span>
         This is a <b style={{ color: "var(--c-brand-gold)" }}>demo</b> of the IPM Careers student portal.

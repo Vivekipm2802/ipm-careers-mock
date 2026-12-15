@@ -97,6 +97,25 @@ const files = [
   "layouts/DefaultLayout.js",
   "pages/test/components/HeaderMock.js",
   "pages/mock/components/HeaderMock.js",
+  // 2026-12-15 bell + phone pop-ups + My Forms / Forms Tracker
+  "components/NotificationBell.js",
+  "components/MyForms.js",
+  "components/FormsTracker.js",
+  "lib/pushClient.js",
+  "lib/webPush.js",
+  "lib/notify.js",
+  "lib/formsSync.js",
+  "pages/api/notifications.js",
+  "pages/api/push.js",
+  "pages/api/myForms.js",
+  "pages/api/formsAdmin.js",
+  "pages/api/cron/formsSync.js",
+  "components/ThemeToggle.js",
+  "components/NMNContext.js",
+  "pages/_document.js",
+  "pages/[deepLink].js",
+  "public/sw.js",
+  "components/UpsellModal.js",
 ];
 
 let failed = 0;

@@ -33,9 +33,10 @@ export default function LanguageToggle({ inline = false }) {
     <div
       role="group"
       aria-label="Language"
-      className={(inline ? "" : "fixed z-30 ") + "inline-flex items-center rounded-full"}
+      className={(inline ? "" : "fixed z-30 right-[166px] lg:right-[214px] ") + "inline-flex items-center rounded-full"}
       style={{
-        ...(inline ? {} : { top: "12px", right: "166px" }),
+        // Dec 15 2026: right offset in className (166px mobile, 214px desktop: bell added).
+        ...(inline ? {} : { top: "12px" }),
         height: "38px",
         padding: "3px",
         background: "var(--c-surface)",

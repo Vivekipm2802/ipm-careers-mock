@@ -45,9 +45,11 @@ export default function ThemeToggle({ inline = false }) {
     <button
       onClick={flip}
       aria-label={isLight ? "Switch to dark mode" : "Switch to light mode"}
-      className={(inline ? "" : "fixed z-30 ") + "inline-flex items-center gap-2 rounded-full transition-all hover:-translate-y-0.5"}
+      className={(inline ? "" : "fixed z-30 right-16 lg:right-[112px] ") + "inline-flex items-center gap-2 rounded-full transition-all hover:-translate-y-0.5"}
       style={{
-        ...(inline ? {} : { top: "12px", right: "64px" }),
+        // Dec 15 2026: right offset moved to className (64px mobile, 112px desktop)
+        // so the notification bell fits next to the avatar on desktop.
+        ...(inline ? {} : { top: "12px" }),
         height: "38px",
         padding: "0 14px",
         fontSize: "13px",

@@ -7,6 +7,7 @@ import Link from 'next/link';
 import ThemeToggle from '@/components/ThemeToggle';
 import LanguageToggle from '@/components/LanguageToggle';
 import XPChip from '@/components/XPChip';
+import NotificationBell from '@/components/NotificationBell';
 import ProfileGate from '@/components/ProfileGate';
 import UpsellModal, { DemoBanner } from '@/components/UpsellModal';
 
@@ -43,6 +44,7 @@ function DefaultLayout(props){
       <ThemeToggle />
       <LanguageToggle />
       <XPChip />
+      <NotificationBell />
       <ProfileGate />
       <UpsellModal />
 

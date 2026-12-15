@@ -55,11 +55,14 @@ export default async function handler(req, res) {
     ${mdToHtml(report)}
     <p style="margin:18px 0 0;color:#777;font-size:12px">Sent automatically by the portal health check.</p>
   </div>`;
+  let senders = [];
   try {
     const transporter = getTransporter();
+    senders = transporter.senders || [];
     await transporter.sendMail({ from: getFromAddress(), to: to.join(", "), subject, html, text: String(report || "") });
-    return res.status(200).json({ sent: to.length });
+    return res.status(200).json({ sent: to.length, senders });
   } catch (e) {
-    return res.status(500).json({ error: e.message || "Could not send" });
+    // sender ids + their errors only (no passwords) so a failing mail setup can be diagnosed
+    return res.status(500).json({ error: e.message || "Could not send", senders, attempts: e.attempts || [] });
   }
 }

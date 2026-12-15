@@ -42,7 +42,7 @@ export default function XPChip() {
         top: "12px",
         // Language toggle (हिं/EN pill) now sits at right:166 beside the
         // theme toggle — XP chip moves one slot further left.
-        right: "280px",
+        right: "328px", // Dec 15 2026: +48px for the notification bell
         height: "38px",
         padding: "0 14px",
         fontSize: "13px",

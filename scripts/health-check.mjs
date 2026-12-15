@@ -99,6 +99,8 @@ async function deleteRobot() {
   await rest(`mock_plays?user=eq.${encodeURIComponent(ROBOT_EMAIL)}`, { method: "DELETE" });
   await rest(`plays?user=eq.${encodeURIComponent(ROBOT_EMAIL)}`, { method: "DELETE" });
   await rest(`enrollments?email=eq.${encodeURIComponent(ROBOT_EMAIL)}`, { method: "DELETE" });
+  await rest(`student_forms?email=eq.${encodeURIComponent(ROBOT_EMAIL)}`, { method: "DELETE" });
+  await rest(`notification_seen?email=eq.${encodeURIComponent(ROBOT_EMAIL)}`, { method: "DELETE" });
   for (const u of users.users || []) {
     if (String(u.email).toLowerCase() === ROBOT_EMAIL) {
       await fetchT(`${SB}/auth/v1/admin/users/${u.id}`, { method: "DELETE", headers: SH });
@@ -197,6 +199,34 @@ async function checkConcept(robot) {
     } catch (e) {
       add("Concept analytics", "WARN", `Could not check concept analytics loading (${e.message}).`);
     }
+  }
+}
+
+// 2026-12-15: bell + My Forms + forms robot. The robot student opens the
+// bell and My Forms, marks a form, and we check the forms list was copied
+// from the AIR 1 forms page in the last 8 hours (GitHub runs it every 3h).
+async function checkFormsAndBell(robot) {
+  try {
+    const H = { Authorization: `Bearer ${robot}` };
+    const nb = await timed(() => fetchT(`${SITE}/api/notifications`, { headers: H }));
+    if (nb.err || !nb.v.ok) add("Bell", "FAIL", `Students' notification bell does NOT load (${nb.err ? nb.err.message : nb.v.status}).`);
+    else add("Bell", nb.ms < 6000 ? "PASS" : "WARN", `Notification bell loads (${fmt(nb.ms)}).`);
+    const mf = await timed(() => fetchT(`${SITE}/api/myForms`, { headers: H }));
+    const j = mf.v && mf.v.ok ? await mf.v.json() : null;
+    const n = j?.forms?.length || 0;
+    if (!n) add("My Forms", "FAIL", `My Forms shows no forms (${mf.err ? mf.err.message : mf.v.status}).`);
+    else {
+      const key = j.forms[0].key;
+      const save = await fetchT(`${SITE}/api/myForms`, { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ form_key: key, status: "filled" }) });
+      const back = await rest(`student_forms?select=status&email=eq.${encodeURIComponent(ROBOT_EMAIL)}&form_key=eq.${key}`);
+      await rest(`student_forms?email=eq.${encodeURIComponent(ROBOT_EMAIL)}`, { method: "DELETE" });
+      const ok = save.ok && back.body?.[0]?.status === "filled";
+      add("My Forms", ok ? "PASS" : "FAIL", ok ? `My Forms lists ${n} forms and saves a student's "Filled" mark.` : "My Forms loads but a student's mark did NOT save.");
+      const synced = j.synced_at ? (Date.now() - new Date(j.synced_at).getTime()) / 3600e3 : 999;
+      add("Forms robot", synced < 8 ? "PASS" : "FAIL", synced < 8 ? `Forms list copied from the AIR 1 forms page ${synced < 1 ? "within the hour" : Math.round(synced) + "h ago"}.` : `Forms list was last copied from the AIR 1 forms page ${Math.round(synced)}h ago: the robot (GitHub "Forms robot" workflow, every 3h) is not running or the page layout changed.`);
+    }
+  } catch (e) {
+    add("My Forms", "WARN", `Could not check the bell / My Forms (${e.message}).`);
   }
 }
 
@@ -452,6 +482,7 @@ try {
   await checkMockLoad(robot, demo, visible);
   await checkConcept(robot);
   await checkMockSubmit(robot, visible);
+  await checkFormsAndBell(robot);
   await checkRecentData(tests);
   await checkAdminRpcs(tests);
   await checkDeviceReports();

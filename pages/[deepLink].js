@@ -24,6 +24,7 @@ const MAP = {
   dashboard: "dashboard",
   ebooks: "pdfs",
   connect: "connect",
+  forms: "myforms",
 };
 
 export async function getServerSideProps(context) {

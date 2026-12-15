@@ -1,5 +1,5 @@
 import { supabase } from "@/utils/supabaseClient";
-import { Award, BarChart3, BookOpen, CalendarCheck, CalendarDays, CalendarOff, CalendarRange, ClipboardList, FileEdit, FileText, Flame, Hash, HelpCircle, History, Layers, LayoutDashboard, Lightbulb, Map, Megaphone, MessageSquare, Phone, PlayCircle, PlusCircle, Printer, School, Settings, ShieldCheck, SlidersHorizontal, Sparkles, Sun, Target, TrendingUp, UserCog, UserPlus, Users, UsersRound, Video, Zap, RotateCcw , LifeBuoy } from "lucide-react";
+import { Award, BarChart3, BookOpen, CalendarCheck, CalendarDays, CalendarOff, CalendarRange, ClipboardList, FileEdit, FileText, Flame, Hash, HelpCircle, History, Layers, LayoutDashboard, Lightbulb, Map, Megaphone, MessageSquare, Phone, PlayCircle, PlusCircle, Printer, School, Settings, ShieldCheck, SlidersHorizontal, Sparkles, Sun, Target, TrendingUp, UserCog, UserPlus, Users, UsersRound, Video, Zap, RotateCcw , LifeBuoy, ClipboardCheck, BellRing } from "lucide-react";
 import { useRouter } from "next/router";
 import React, {
   createContext,
@@ -47,7 +47,7 @@ export const NMNContextProvider = ({ children }) => {
       user: "classes", prv: "videos", lvr: "recordings", mistakevault: "vault",
       reviewhub: "review", performance: "performance", dbts: "doubts",
       dsbchallenge: "dsb", studyplan: "plan", dashboard: "", pdfs: "ebooks",
-      connect: "connect",
+      connect: "connect", myforms: "forms",
     };
     try {
       if (typeof window !== "undefined") {
@@ -242,6 +242,17 @@ export const NMNContextProvider = ({ children }) => {
           icon: <Map size={20} />,
         },
         {
+          // Dec 15 2026: every IPM/BBA application form + the student's own
+          // filled / applying / not applying marks (data from the AIR 1 forms page).
+          title: "My Forms",
+          type: "user",
+          demo: true,
+          action: "myforms",
+          id: 14,
+          badge: "New",
+          icon: <ClipboardCheck size={20} />,
+        },
+        {
           title: "Enrollment Manager",
           type: "admin",
           action: "enrollmentmanager",
@@ -254,6 +265,13 @@ export const NMNContextProvider = ({ children }) => {
           action: "announcements",
           id: 334,
           icon: <Megaphone size={20} />,
+        },
+        {
+          title: "Forms Tracker",
+          type: "admin",
+          action: "formstracker",
+          id: 335,
+          icon: <BellRing size={20} />,
         },
         {
           title: "User Settings",

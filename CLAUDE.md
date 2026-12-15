@@ -27,6 +27,11 @@ reads code. Vercel deploys from `main`; day-to-day work happens on branch `redes
 7. Data-only changes (Supabase rows) need NO push — tell the owner it is live already.
 8. `ipmcareer.in` is an expired domain — never reintroduce it. Use study.ipmcareer.com.
 9. Never name competitor coaching brands in any student-facing output.
+10. PHONE VIEW (owner, Dec 15 2026: "dont you check this on a regular basis"): every UI change
+   must be checked at 390px phone width before handing over (render a 390px preview and
+   screenshot it). The fixed top-right chips (bell right 16, theme 64, language 166 on phones)
+   float over the top ~50px of every page: never give banners/headers a fixed right gutter
+   that only makes sense on desktop (DemoBanner had paddingRight 340 → one-word column on phones).
 
 ## Mock import routine (PDF → portal)
 
@@ -44,6 +49,21 @@ Structure always clones the SIBLING mocks' pattern, never the PDF's.
 IPMAT Indore pattern (tests 220 "Hash IPMAT Mock 1", 242 "Hash IPMAT Mock 2", 273 "Hash IPMAT Mock 3" (Nov 12 2026; replaced old test 105 "Hash IPMAT Mock 3 (2026)", now config.hidden, 49 plays kept, backup health-reports/backup-hash-mock3-test105-2026-11-12.json), cat 39, courses 1/12; Mock 3 (273) was free Nov 12 then LOCKED again for free students the same day (public_access false, owner directive; courses 1/12 only); VA para-jumbles are type:input; sentence-correction Qs whose options rewrite the WHOLE sentence get NO underline + "Choose the option that best corrects the sentence" (owner Nov 12: whole-sentence underline looked wrong); review copy test 275 DELETED Nov 19 with its 1 owner play):
 3 sections, subjects 179/180/181 (QA-SA 15 input Qs +4/0, QA-MCQ 30 +4/−1, VA 45 +4/−1),
 2400s each, timeout 7200, switch_section false.
+OLD "IPMAT Indore" category (cat 7, tests 19, 21-37, 39, 63) REMOVED Dec 14 2026 (owner directive):
+category row deleted, all 20 tests config.hidden + courses [] + access_meta removed (config.removed_category7);
+2792 student plays kept; full backup health-reports/backup-ipmat-indore-cat7-2026-12-14.json. Do not restore.
+Same day: cat 39 renamed "IPMAT Indore 2026" → "IPMAT Indore" and now holds ONLY Hash IPMAT Mocks 1/2/3
+(220/242/273). The other 11 (105,106,117,128,134,184-187,189,191) got category NULL + hidden + courses [] +
+access_meta removed (config.removed_from_category=39); plays kept; backup health-reports/backup-cat39-cleanup-2026-12-14.json.
+HASH IPMAT MOCK 4 = test 281 (Dec 14 2026, from owner's Word file): groups 1257/1259/1261, modules 633/634/635;
+QA SA 15 + QA MCQ 30 (file had only 29; we ADDED MCQ seq 25, an original milk-replacement question, 729:271) + VA 45 (para-jumbles = VA Q19-23, type:input, mid-section as in the file);
+locked (courses 1/12). The file had no solutions: explanations written by us. Changes vs file: SA Q2/Q8/Q14/Q15 had
+non-numeric answers (interval, 7:9, 1125√2π, "72 and 80") → reworded to a+b+c=4.5, p+q=16, k=1125, m+M=152 (keypad
+takes digits . - only); MCQ Q21 file key D was WRONG → keyed C ((3+√33)/2). Source build: outputs/hm4/.
+Review copy test 298 was created then DELETED Dec 14 (owner: "no separate copy"). Mock 4 (281) was briefly
+switch_section TRUE for the owner's check, then LOCKED again (false, 40 min per section) the same day after owner approval.
+COMING-SOON PLACEHOLDERS: Hash IPMAT Mocks 5–20 = tests 282–297 (seq 5–20, cat 39, config.coming_soon, courses 1/12,
+access_meta 1/12, no sections). Same rule as NPAT: FILL the existing row when the owner sends Mock n.
 IIM Bangalore UG pattern (cat 13, tests 219/221-223/238-241/244+): section ORDER for
 MOCK 10 AND BEYOND (tests 245-250, 271 = Mock 16, all future) is QADI → LR → VA (owner
 directive Nov 11 2026: QADI seq 1, LR seq 2, VA seq 3; instructions2 line 5 rewritten;
@@ -362,3 +382,36 @@ CUET by IPM Careers (cuet.ipmcareer.com, plan doc https://claude.ai/artifact/LB1
   (components/DIPracticeArchive.js, linked from the Weekly DI screen; no saving, no XP). Every hard answer verified by script (tournament set by exhaustive search).
 - XP: get_my_xp / get_weekly_xp_leaderboard / get_my_weekly_xp_rank now give weekly-di 40 XP
   (UI always promised +40; SQL fell through to 30). sql/xp-weekly-di-40.sql. Nobody lost XP.
+
+## Bell, phone pop-ups, My Forms, Forms Tracker (Dec 15 2026, owner "go ahead")
+
+- Tables (sql/portal-notifications.sql, service-role only, RLS on / no policies): notifications
+  (email null = everyone; form_key + exclude_statuses = reminder hidden from students who marked
+  that form filled / not_applying; dedupe_key makes robot alerts idempotent), notification_seen
+  (per-student last_seen_at → unread count), push_subscriptions, forms_catalog, student_forms
+  (applying / filled / not_applying + optional app_no), app_secrets (VAPID keys: NEVER print).
+- Bell: components/NotificationBell.js in layouts/DefaultLayout (fixed top-right: right 16px
+  mobile, 64px desktop beside the avatar; Theme/Language/XP chips moved +48px on DESKTOP only).
+  APIs: /api/notifications (GET list+unread, POST seen), lib/notify.js.
+- Phone/laptop pop-ups WITHOUT an npm package: lib/webPush.js sends empty VAPID-signed pushes,
+  public/sw.js fetches /api/push?latest=1&endpoint=… and shows the newest item. lib/pushClient.js
+  (enablePush from a click, syncPushIfGranted on load). iPhone needs "Add to Home Screen" first
+  (public/manifest.json + apple tags in _document). sw.js has NO fetch handler: never add caching.
+- Forms robot: lib/formsSync.js parses the MASTER TABLE (#all-deadlines, data-end ISO deadlines) of
+  register.ipmcareer.com/air1commandcenter/forms (read-only: owner edits that page on his other
+  device). Runs every 3h via Supabase pg_cron job "forms-robot-3h" (pg_net POST to
+  /api/cron/formsSync with x-cron-token = app_secrets.cron_token) and the admin "Sync now".
+  NO GitHub workflow: the owner's GitHub token lacks the "workflow" scope, so ANY push that adds or
+  edits .github/workflows/* is rejected (Dec 15 2026). Never add workflow files. Alerts: form opens (all colleges), last
+  date changes (main IPM forms), deadline 7/3/1 days (main: everyone not marked filled/not
+  applying; others: only students marked applying). First ever run seeds silently (done Dec 15:
+  34 forms). Tier main = IIM*, IIFT, NMIMS, Symbiosis, Christ; the rest = "More colleges".
+  If the page layout changes the parser returns <10 rows and the robot refuses to sync
+  (health-check "Forms robot" FAILs when the list is >8h old).
+- Student page: components/MyForms.js (slug myforms, nav "My Forms" under Today, /forms deep link).
+  Admin: components/FormsTracker.js (slug formstracker, admin nav "Forms Tracker"): per-form
+  counts, student list with phone/city, Remind (bell + push to not-yet students), Excel (CSV),
+  Send an update (bell + push to everyone), target-year filter. API /api/formsAdmin (requireAdmin).
+  Audience = active enrollments + anyone who marked a form.
+- Automated alerts do NOT email (Hostinger ~200 mails/hour for the whole domain); the Announcements
+  tool remains the email channel.

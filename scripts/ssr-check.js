@@ -171,7 +171,7 @@ Module._load = function (request, parent, isMain) {
   if (Object.prototype.hasOwnProperty.call(mocks, request)) return mocks[request];
   if (
     request === "react" && parent && parent.filename &&
-    /pages[\\/]|components[\\/](ConceptGroups|ConceptTestStudent|BadgeVault|MistakeVault|Announcements|DSBChallenge|DailyQuiz|GulpProtocol|SkipOrSolve|Dashboard|WeeklyDI|DailyRCTrainer|DIPracticeArchive)\.js/.test(parent.filename)
+    /pages[\\/]|components[\\/](ConceptGroups|ConceptTestStudent|BadgeVault|MistakeVault|Announcements|DSBChallenge|DailyQuiz|GulpProtocol|SkipOrSolve|Dashboard|WeeklyDI|DailyRCTrainer|DIPracticeArchive|MyForms|FormsTracker|NotificationBell)\.js/.test(parent.filename)
   ) {
     return reactShim;
   }
@@ -1737,6 +1737,64 @@ console.log("\n[15] ExamPlayer — exam-style mock screen");
       "legacy audience=batch count still reads enrollments (unchanged)");
   }
   dynamicSupabase = supabaseStub;
+
+  {
+    // 12k · Bell + My Forms + Forms Tracker + forms robot (Dec 15 2026)
+    const fsMod = require(path.join(root, "lib", "formsSync.js"));
+    const page = '<h2 id="all-deadlines">x</h2><table><tbody>' +
+      '<tr data-end="2027-02-20T23:59:59+05:30"><td data-l="Institute"><b>IIM Kozhikode</b><span>BMS</span></td><td data-l="Exam">IIMK BMS Aptitude Test</td><td data-l="Last date">20th Feb 2027</td><td data-l="Status"><em class="ipm-st-open">Open now</em></td><td data-l="Link"><a href="https://a.example/apply?x=1&amp;y=2">Apply &rarr;</a></td></tr>' +
+      '<tr data-end=""><td data-l="Institute"><b>Masters&#x27; Union</b><span>UG</span></td><td data-l="Exam">MU test</td><td data-l="Last date">To be announced</td><td data-l="Status"><em>Opening soon</em></td><td data-l="Link"><a href="https://b.example/">Apply</a></td></tr>' +
+      '</tbody></table>';
+    const rows = fsMod.parseFormsPage(page);
+    check(rows.length === 2 && rows[0].key === "iim-kozhikode" && rows[0].tier === "main" && rows[1].tier === "more", "forms robot: parses the AIR 1 master table, IIMs are 'main'");
+    check(rows[0].apply_url === "https://a.example/apply?x=1&y=2" && rows[1].institute === "Masters' Union" && rows[1].key === "masters-union", "forms robot: decodes &amp; / &#x27; in names and links");
+    check(rows[0].deadline_at === "2027-02-20T18:29:59.000Z" && rows[1].deadline_at === null, "forms robot: data-end becomes the deadline (blank = none)");
+    check(fsMod.parseFormsPage("<html>changed</html>").length === 0, "forms robot: unknown layout parses to nothing (robot then refuses to sync)");
+    check(fsMod.daysLeftIST("2026-12-18T23:59:59+05:30", Date.parse("2026-12-15T23:30:00+05:30")) === 3 && fsMod.daysLeftIST("2026-12-18T23:59:59+05:30", Date.parse("2026-12-18T09:00:00+05:30")) === 0, "forms robot: days-left counts IST calendar days");
+
+    const nMod = require(path.join(root, "lib", "notify.js"));
+    const rem = { email: null, form_key: "iim-indore", exclude_statuses: ["filled", "not_applying"] };
+    check(nMod.isVisible(rem, "a@x.com", {}) && nMod.isVisible(rem, "a@x.com", { "iim-indore": "applying" }) && !nMod.isVisible(rem, "a@x.com", { "iim-indore": "filled" }) && !nMod.isVisible(rem, "a@x.com", { "iim-indore": "not_applying" }),
+      "bell: form reminders skip students who marked the form filled / not applying");
+    check(nMod.isVisible({ email: "A@x.com" }, "a@x.com", {}) && !nMod.isVisible({ email: "b@x.com" }, "a@x.com", {}), "bell: personal notifications reach only their student");
+
+    const forms = [
+      { key: "iim-kozhikode", institute: "IIM Kozhikode", program: "BMS", exam: "IIMK BMS Aptitude Test", last_date: "20th Feb 2027", deadline_at: "2027-02-20T18:29:59.000Z", status: "Open now", apply_url: "https://a.example", tier: "main", sort: 0 },
+      { key: "iim-indore", institute: "IIM Indore", program: "IPM", exam: "IPMAT Indore 2027", last_date: "To be announced", deadline_at: null, status: "Opening soon", apply_url: "https://b.example", tier: "main", sort: 1 },
+      { key: "ashoka-university", institute: "Ashoka University", program: "UG", exam: "AAA", last_date: "20th Jan 2027", deadline_at: null, status: "Open now", apply_url: "https://c.example", tier: "more", sort: 2 },
+    ];
+    const MyForms = require(path.join(root, "components", "MyForms.js")).default;
+    // state order: forms, mine, synced, tab, error, appNo
+    stateQueue = [forms, { "iim-kozhikode": { status: "filled", app_no: "K123" } }, "2026-12-15T06:00:00Z", "main", "", { "iim-kozhikode": "K123" }];
+    let h = clean(ReactDOMServer.renderToString(React.createElement(MyForms)));
+    stateQueue = null;
+    check(h.includes("My Forms") && h.includes("IIM Kozhikode") && h.includes("IIM Indore") && !h.includes("Ashoka University"), "my forms: IPM tab lists the main forms only");
+    check(h.includes("Open now") && h.includes("Opening soon") && h.includes("Apply") && h.includes("Official page") && h.includes("K123"), "my forms: status pills, Apply / Official page buttons and the saved application no.");
+    check(h.indexOf("IIM Kozhikode") < h.indexOf("IIM Indore"), "my forms: open forms are listed first");
+    stateQueue = [forms, {}, null, "more", "", {}];
+    h = clean(ReactDOMServer.renderToString(React.createElement(MyForms)));
+    stateQueue = null;
+    check(h.includes("Ashoka University") && !h.includes("IIM Indore"), "my forms: More colleges tab");
+
+    const FormsTracker = require(path.join(root, "components", "FormsTracker.js")).default;
+    const data = { forms: forms.map((f) => ({ ...f, synced_at: "2026-12-15T06:00:00Z", counts: { filled: 4, applying: 2, not_applying: 1, unmarked: 93 } })), audience: 100, subscribers: 7, recent: [{ id: 1, created_at: "2026-12-15T06:00:00Z", title: "IIM Kozhikode form is open" }] };
+    const studentRows = [{ email: "s@x.com", name: "Stu", phone: "9999999999", city: "Kanpur", target_year: 2027, status: "filled", app_no: "K1" }];
+    // state order: data, year, msg, busy, sel, rows, rowFilter, upd
+    stateQueue = [data, "", "", "", "iim-kozhikode", studentRows, "all", { title: "", body: "", url: "" }];
+    h = clean(ReactDOMServer.renderToString(React.createElement(FormsTracker)));
+    stateQueue = null;
+    check(h.includes("Forms Tracker") && h.includes("100 students") && h.includes("7 device(s)"), "forms tracker: audience and alert-device counts");
+    check(h.includes("Remind") && h.includes("Excel") && h.includes("Send to bell + phones") && h.includes("Sync now"), "forms tracker: remind / Excel / send / sync controls");
+    check(h.includes("9999999999") && h.includes("Kanpur") && h.includes("K1"), "forms tracker: student list shows phone, city and application no.");
+
+    const Bell = require(path.join(root, "components", "NotificationBell.js")).default;
+    const items = [{ id: 9, created_at: new Date(Date.now() - 2 * 3600e3).toISOString(), title: "IIM Kozhikode form is open", body: "Apply now", slug: "myforms", url: null, kind: "form_open", unread: true }];
+    // state order: open, items, unread, perm, pushMsg, busy
+    stateQueue = [true, items, 1, "default", "", false];
+    h = clean(ReactDOMServer.renderToString(React.createElement(Bell)));
+    stateQueue = null;
+    check(h.includes("IIM Kozhikode form is open") && h.includes("2 h ago") && h.includes("Open My Forms") && />1</.test(h), "bell: unread count, item and My Forms link render");
+  }
 
   console.log(failed === 0 ? "\nSSR checks green." : `\n${failed} failure(s).`);
   process.exit(failed > 0 ? 1 : 0);

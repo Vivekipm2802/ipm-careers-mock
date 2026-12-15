@@ -102,6 +102,9 @@ const StudentsDirectory = dynamic(() => import("@/components/StudentsDirectory")
 const SupportAdmin = dynamic(() => import("@/components/SupportAdmin"), { ssr: false, loading: () => null });
 const ConnectHub = dynamic(() => import("@/components/ConnectHub"), { ssr: false, loading: () => null });
 const Announcements = dynamic(() => import("@/components/Announcements"), { ssr: false, loading: () => null });
+// Dec 15 2026: My Forms (students) + Forms Tracker (admin)
+const MyForms = dynamic(() => import("@/components/MyForms"), { ssr: false, loading: () => null });
+const FormsTracker = dynamic(() => import("@/components/FormsTracker"), { ssr: false, loading: () => null });
 const PYQManager = dynamic(() => import("@/components/PYQManager"), { ssr: false, loading: () => null });
 const ConfigManager = dynamic(() => import("@/components/Configurator"), { ssr: false, loading: () => null });
 const FileUploader = dynamic(() => import("@/components/FileUploader"), { ssr: false, loading: () => null });
@@ -3315,6 +3318,16 @@ export default function Home(props) {
                 )}
                 {slug == "announcements" && props?.type == "admin" && (
                   <Announcements />
+                )}
+                {slug == "myforms" && (
+                  <div className="flex flex-col w-full">
+                    <MyForms />
+                  </div>
+                )}
+                {slug == "formstracker" && props?.type == "admin" && (
+                  <div className="flex flex-col w-full">
+                    <FormsTracker />
+                  </div>
                 )}
                 {slug == "currentaffairs" ? (
                   <DailyLearn role={props?.type}></DailyLearn>
