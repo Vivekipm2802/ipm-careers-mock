@@ -172,7 +172,7 @@ export default function FormsTracker() {
                   {f.institute}
                   {f.tier === "main" && <span style={{ marginLeft: 6, fontSize: 10, color: "var(--c-brand-gold)", fontWeight: 700 }}>IPM</span>}
                 </td>
-                <td style={{ padding: "9px 12px", color: /open now/i.test(f.status) ? "#1f8a57" : "var(--c-text-secondary)" }}>{f.status}</td>
+                <td style={{ padding: "9px 12px", color: /open now/i.test(f.status) && !(f.deadline_at && new Date(f.deadline_at) < new Date()) ? "#1f8a57" : "var(--c-text-secondary)" }}>{/open now/i.test(f.status) && f.deadline_at && new Date(f.deadline_at) < new Date() ? "Last date passed" : f.status}</td>
                 <td style={{ padding: "9px 12px", color: "var(--c-text-secondary)" }}>{f.last_date}</td>
                 <td style={{ padding: "9px 12px", color: "#1f8a57", fontWeight: 700 }}>{f.counts.filled}</td>
                 <td style={{ padding: "9px 12px" }}>{f.counts.applying}</td>

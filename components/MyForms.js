@@ -32,7 +32,15 @@ function statusStyle(s) {
   return { bg: "var(--c-surface-muted)", fg: "var(--c-text-tertiary)", label: s || "Opening soon" };
 }
 
+// Dec 17 2026: the AIR 1 page can still say "Open now" after the last date
+// (Masters' Union, 15 Dec). Treat a passed deadline as passed, not open.
+function passed(f) {
+  const d = daysLeft(f.deadline_at);
+  return d != null && d < 0;
+}
+
 function rank(f) {
+  if (/open now/i.test(f.status) && passed(f)) return 1.5;
   if (/open now/i.test(f.status)) return 0;
   if (/closed/i.test(f.status)) return 2;
   return 1;
@@ -81,7 +89,7 @@ export default function MyForms() {
     main.forEach((f) => {
       const s = mine[f.key]?.status;
       if (s) c[s]++;
-      if (/open now/i.test(f.status) && !s) c.open++;
+      if (/open now/i.test(f.status) && !passed(f) && !s) c.open++;
     });
     return c;
   }, [forms, mine]);
@@ -115,16 +123,18 @@ export default function MyForms() {
         {synced && <span style={{ color: "var(--c-text-tertiary)" }}> Last checked {new Date(synced).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}.</span>}
       </p>
 
-      <div className="flex flex-wrap gap-2" style={{ margin: "16px 0" }}>
+      <div style={{ margin: "16px 0 6px", fontSize: 12, color: "var(--c-text-tertiary)", fontWeight: 600 }}>Your IPM forms</div>
+      {/* Dec 17 2026 phone check: 2 x 2 grid on phones (flex-wrap left a lone tile per row). */}
+      <div className="grid gap-2" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", marginBottom: 16 }}>
         {[
           ["Filled", counts.filled, "#1f8a57"],
           ["Applying", counts.applying, "var(--c-brand-primary)"],
           ["Open, not marked", counts.open, "#c93338"],
           ["Not applying", counts.not_applying, "var(--c-text-tertiary)"],
         ].map(([l, n, c]) => (
-          <div key={l} style={{ padding: "10px 14px", borderRadius: 12, background: "var(--c-surface)", border: "1px solid var(--c-border-faint)", minWidth: 120 }}>
+          <div key={l} style={{ padding: "10px 14px", borderRadius: 12, background: "var(--c-surface)", border: "1px solid var(--c-border-faint)" }}>
             <div style={{ fontSize: 22, fontWeight: 700, color: c }}>{n}</div>
-            <div style={{ fontSize: 12, color: "var(--c-text-tertiary)" }}>{l} (IPM forms)</div>
+            <div style={{ fontSize: 12, color: "var(--c-text-tertiary)" }}>{l}</div>
           </div>
         ))}
       </div>
@@ -152,9 +162,10 @@ export default function MyForms() {
 
       <div className="flex flex-col gap-3">
         {list.map((f) => {
-          const st = statusStyle(f.status);
+          const gone = /open now/i.test(f.status) && passed(f);
+          const st = gone ? { bg: "var(--c-surface-muted)", fg: "var(--c-text-tertiary)", label: "Last date passed" } : statusStyle(f.status);
           const my = mine[f.key]?.status || null;
-          const open = /open now/i.test(f.status);
+          const open = /open now/i.test(f.status) && !gone;
           const d = open ? daysLeft(f.deadline_at) : null;
           return (
             <div key={f.key} style={{ padding: 16, borderRadius: 14, background: "var(--c-surface)", border: "1px solid " + (my === "filled" ? "rgba(48,164,108,0.45)" : "var(--c-border-faint)") }}>

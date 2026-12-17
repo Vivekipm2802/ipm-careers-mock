@@ -1775,6 +1775,11 @@ console.log("\n[15] ExamPlayer — exam-style mock screen");
     h = clean(ReactDOMServer.renderToString(React.createElement(MyForms)));
     stateQueue = null;
     check(h.includes("Ashoka University") && !h.includes("IIM Indore"), "my forms: More colleges tab");
+    const pastForm = { key: "masters-union", institute: "Masters' Union", program: "UG", exam: "MU test", last_date: "15th Dec 2026", deadline_at: "2020-12-15T18:29:59.000Z", status: "Open now", apply_url: "https://d.example", tier: "more", sort: 3 };
+    stateQueue = [[pastForm], {}, null, "more", "", {}];
+    h = clean(ReactDOMServer.renderToString(React.createElement(MyForms)));
+    stateQueue = null;
+    check(h.includes("Last date passed") && !h.includes("Open now") && h.includes("Official page"), "my forms: a passed last date never shows as Open now");
 
     const FormsTracker = require(path.join(root, "components", "FormsTracker.js")).default;
     const data = { forms: forms.map((f) => ({ ...f, synced_at: "2026-12-15T06:00:00Z", counts: { filled: 4, applying: 2, not_applying: 1, unmarked: 93 } })), audience: 100, subscribers: 7, recent: [{ id: 1, created_at: "2026-12-15T06:00:00Z", title: "IIM Kozhikode form is open" }] };

@@ -415,3 +415,8 @@ CUET by IPM Careers (cuet.ipmcareer.com, plan doc https://claude.ai/artifact/LB1
   Audience = active enrollments + anyone who marked a form.
 - Automated alerts do NOT email (Hostinger ~200 mails/hour for the whole domain); the Announcements
   tool remains the email channel.
+- Dec 17 2026 check: pg_cron robot ran every 3h OK (200s), 13 forms open, 0 push subscriptions yet,
+  12 students opened the bell, 3 students marked forms. My Forms now shows "Last date passed" when the
+  AIR 1 page still says "Open now" after data-end (Masters' Union 15 Dec); stat tiles are a 2x2 grid on
+  phones. Phone preview harness: outputs/w2/phonepreview.js (renders MyForms/Bell at 390px with live data).
+- Dec 17 2026: Sectional Test 3 (test 181, uid b3d406ef…, cat 47) made FREE for everyone (config.public_access true, owner directive). Sectional Test 1 (179) was already free.
